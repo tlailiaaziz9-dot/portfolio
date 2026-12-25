@@ -1,17 +1,17 @@
-chmod +x scripts/*.sh
+#!/usr/bin/env bash
+# Check that the portfolio answers. Exit code 0 = healthy, 1 = down.
+# Usage: ./scripts/healthcheck.sh [url]   (default: http://localhost:8080)
+set -uo pipefail
 
-./scripts/new-project.sh "Weather CLI" "A Python script that prints tomorrow's forecast."
-./scripts/new-project.sh "Uni timetable" "My class schedule as a website."
+URL="${1:-http://localhost:8080}"
+CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "${URL}/health.json")
 
-python3 -m http.server 8080 --directory site &
-sleep 1                           # give the server a second to start
-./scripts/healthcheck.sh          # ✅ UP
-echo $?                           # 0
-kill %1                           # stop the background server
-./scripts/healthcheck.sh          # ❌ DOWN
-echo $?                           # 1
+if [ "$CODE" = "200" ]; then
+  echo "✅ UP   ${URL} (HTTP ${CODE})"
+  exit 0
+else
+  echo "❌ DOWN ${URL} (HTTP ${CODE})"
+  exit 1
+fi
 
-git add .
-git commit -m "feat: add new-project and healthcheck scripts"
-git push
 
